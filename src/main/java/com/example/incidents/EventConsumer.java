@@ -13,12 +13,15 @@ import tools.jackson.databind.json.JsonMapper;
 public class EventConsumer {
     private static final Logger log = LoggerFactory.getLogger(EventConsumer.class);
     private final EventRepository repository;
+    private final IncidentRepository incidents;
     private final JsonMapper mapper;
 
     record Incoming(String type, double lat, double lon) {}
 
-    public EventConsumer(EventRepository repository, JsonMapper mapper) {
+    public EventConsumer(EventRepository repository, IncidentRepository incidents,
+                         JsonMapper mapper) {
         this.repository = repository;
+        this.incidents = incidents;
         this.mapper = mapper;
     }
 
@@ -30,7 +33,9 @@ public class EventConsumer {
         long count = repository.countNearby(in.type(), in.lat(), in.lon(),
                 Instant.now().minusSeconds(120));
 
-        if ("OUTAGE".equals(in.type()) && count >= 5) {
+        if ("OUTAGE".equals(in.type()) && count >= 5
+                && !incidents.openNearby(in.type(), in.lat(), in.lon())) {
+            incidents.save(new Incident(in.type(), in.lat(), in.lon()));
             log.warn("ALERT: {} outages near {}, {}", count, in.lat(), in.lon());
         }
     }
