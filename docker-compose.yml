@@ -1,0 +1,13 @@
+services:
+  kafka:
+    image: apache/kafka:latest
+    ports:
+      - "9092:9092"
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: incidents
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: localdev
+    ports:
+      - "5432:5432"
