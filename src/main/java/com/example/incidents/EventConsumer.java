@@ -5,6 +5,7 @@ import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -15,15 +16,18 @@ public class EventConsumer {
     private final EventRepository repository;
     private final IncidentRepository incidents;
     private final LiveUpdates live;
+    private final KafkaTemplate<String, String> kafka;
     private final JsonMapper mapper;
 
     record Incoming(String type, double lat, double lon) {}
 
     public EventConsumer(EventRepository repository, IncidentRepository incidents,
-                         LiveUpdates live, JsonMapper mapper) {
+                         LiveUpdates live, KafkaTemplate<String, String> kafka,
+                         JsonMapper mapper) {
         this.repository = repository;
         this.incidents = incidents;
         this.live = live;
+        this.kafka = kafka;
         this.mapper = mapper;
     }
 
@@ -37,7 +41,10 @@ public class EventConsumer {
 
         if ("OUTAGE".equals(in.type()) && count >= 5
                 && !incidents.openNearby(in.type(), in.lat(), in.lon())) {
-            live.send(incidents.save(new Incident(in.type(), in.lat(), in.lon())));
+            Incident incident = incidents.save(new Incident(in.type(), in.lat(), in.lon()));
+            live.send(incident);
+            kafka.send("alerts", String.valueOf(incident.getId()),
+                    mapper.writeValueAsString(incident));
             log.warn("ALERT: {} outages near {}, {}", count, in.lat(), in.lon());
         }
     }
