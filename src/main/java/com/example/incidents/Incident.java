@@ -1,10 +1,7 @@
 package com.example.incidents;
 
+import jakarta.persistence.*;
 import java.time.Instant;
-
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
 
 @Entity
 public class Incident {
@@ -26,4 +23,11 @@ public class Incident {
         this.status = "OPEN";
         this.createdAt = Instant.now();
     }
+
+    public Long getId() { return id; }
+    public String getType() { return type; }
+    public Double getLat() { return lat; }
+    public Double getLon() { return lon; }
+    public String getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
 }
