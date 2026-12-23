@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
+    boolean existsByEventId(String eventId);
+
     @Query(value = """
         SELECT count(*) FROM event
         WHERE type = :type AND received_at >= :since

@@ -12,6 +12,9 @@ public class Event {
     @Id @GeneratedValue
     private Long id;
 
+    @Column(unique = true)
+    private String eventId;
+
     private String type;
     private Double lat;
     private Double lon;
@@ -22,7 +25,8 @@ public class Event {
 
     protected Event() {}
 
-    public Event(String type, double lat, double lon, String payload) {
+    public Event(String eventId, String type, double lat, double lon, String payload) {
+        this.eventId = eventId;
         this.type = type;
         this.lat = lat;
         this.lon = lon;

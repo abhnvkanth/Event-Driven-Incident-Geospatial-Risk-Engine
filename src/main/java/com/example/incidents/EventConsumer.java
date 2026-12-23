@@ -21,7 +21,7 @@ public class EventConsumer {
     private final LiveUpdates live;
     private final JsonMapper mapper;
 
-    record Incoming(String type, double lat, double lon) {}
+    record Incoming(String eventId, String type, double lat, double lon) {}
 
     public EventConsumer(EventRepository repository, IncidentRepository incidents,
                          OutboxRepository outbox, LiveUpdates live, JsonMapper mapper) {
@@ -36,7 +36,13 @@ public class EventConsumer {
     @Transactional
     public void consume(String payload) {
         Incoming in = mapper.readValue(payload, Incoming.class);
-        repository.save(new Event(in.type(), in.lat(), in.lon(), payload));
+
+        if (in.eventId() != null && repository.existsByEventId(in.eventId())) {
+            log.info("Duplicate event {} skipped", in.eventId());
+            return;
+        }
+
+        repository.save(new Event(in.eventId(), in.type(), in.lat(), in.lon(), payload));
 
         long count = repository.countNearby(in.type(), in.lat(), in.lon(),
                 Instant.now().minusSeconds(120));
