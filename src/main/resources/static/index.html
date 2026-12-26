@@ -9,10 +9,26 @@
 <body style="margin:0">
   <div id="map" style="height:100vh"></div>
   <script>
-    const map = L.map('map').setView([27.7, 85.35], 12);
+    const map = L.map('map').setView([27.7, 85.35], 11);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-    const show = i => L.marker([i.lat, i.lon]).addTo(map).bindPopup(i.type);
+
+    const markers = {};
+    const colorFor = i => i.status === 'OPEN' ? '#d32f2f' : '#2e7d32';
+
+    function show(i) {
+      const label = i.type + ' (' + i.status + ')';
+      const color = colorFor(i);
+      if (markers[i.id]) {
+        markers[i.id].setStyle({ color: color, fillColor: color });
+        markers[i.id].setPopupContent(label);
+        return;
+      }
+      markers[i.id] = L.circleMarker([i.lat, i.lon], {
+        radius: 10, color: color, fillColor: color, fillOpacity: 0.7
+      }).addTo(map).bindPopup(label);
+    }
+
     fetch('/incidents').then(r => r.json()).then(list => list.forEach(show));
     new WebSocket(`ws://${location.host}/live`).onmessage = e => show(JSON.parse(e.data));
   </script>
