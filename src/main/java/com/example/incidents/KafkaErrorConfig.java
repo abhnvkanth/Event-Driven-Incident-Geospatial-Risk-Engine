@@ -8,6 +8,8 @@ import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
 
+import tools.jackson.core.JacksonException;
+
 @Configuration
 public class KafkaErrorConfig {
 
@@ -21,6 +23,8 @@ public class KafkaErrorConfig {
         backoff.setMultiplier(2.0);
         backoff.setMaxInterval(10000);
 
-        return new DefaultErrorHandler(recoverer, backoff);
+        var handler = new DefaultErrorHandler(recoverer, backoff);
+        handler.addNotRetryableExceptions(JacksonException.class);
+        return handler;
     }
 }

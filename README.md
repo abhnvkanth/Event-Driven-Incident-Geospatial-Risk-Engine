@@ -52,7 +52,13 @@ Send five outages close together to trigger an incident:
 To receive webhook alerts, set `alerts.webhook-url` in `src/main/resources/application.properties`. When it is empty, alerts are only logged. Don't commit a real webhook URL.
 
 ## Failure testing
+### Poison messages on `events.raw`
+Published malformed messages straight to Kafka (`this is not json`, `still not json`, and valid JSON with `"lat":"abc"`), bypassing the API's validation.
 
+- **Before the fix:** the consumer retried a bad message with exponential backoff for about 15 seconds, so valid events behind it were delayed by the same amount.
+- **After the fix:** parse errors are treated as non-retryable and go straight to `events.raw.DLT`. The following valid events produced an alert in under 1 second, and all three bad messages were preserved in the dead-letter topic.
+
+Temporary failures, such as the database being down, are still retried with backoff.
 ### Crash between database commit and Kafka publish
 
 1. Started the app with the outbox publisher disabled (`--outbox.enabled=false`) to simulate a crash after commit.
