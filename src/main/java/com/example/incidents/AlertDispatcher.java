@@ -15,11 +15,13 @@ public class AlertDispatcher {
     private static final Logger log = LoggerFactory.getLogger(AlertDispatcher.class);
     private final RestClient http = RestClient.create();
     private final ProcessedAlertRepository processed;
+    private final IncidentRepository incidents;
     private final String webhookUrl;
 
-    public AlertDispatcher(ProcessedAlertRepository processed,
+    public AlertDispatcher(ProcessedAlertRepository processed, IncidentRepository incidents,
                            @Value("${alerts.webhook-url:}") String webhookUrl) {
         this.processed = processed;
+        this.incidents = incidents;
         this.webhookUrl = webhookUrl;
     }
 
@@ -43,6 +45,12 @@ public class AlertDispatcher {
             log.info("Webhook delivered: {}", alertJson);
         }
 
-        processed.save(new ProcessedAlert(alertId));
+        long deliveredAt = System.currentTimeMillis();
+        Long latencyMs = incidents.findById(Long.parseLong(alertId))
+                .map(Incident::getTriggerIngestedAt)
+                .map(ingestedAt -> deliveredAt - ingestedAt)
+                .orElse(null);
+
+        processed.save(new ProcessedAlert(alertId, latencyMs));
     }
 }

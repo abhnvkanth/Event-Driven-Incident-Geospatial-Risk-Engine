@@ -1,9 +1,7 @@
 package com.example.incidents;
 
+import jakarta.persistence.*;
 import java.time.Instant;
-
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 
 @Entity
 public class ProcessedAlert {
@@ -11,11 +9,13 @@ public class ProcessedAlert {
     private String alertId;
 
     private Instant handledAt;
+    private Long latencyMs;
 
     protected ProcessedAlert() {}
 
-    public ProcessedAlert(String alertId) {
+    public ProcessedAlert(String alertId, Long latencyMs) {
         this.alertId = alertId;
         this.handledAt = Instant.now();
+        this.latencyMs = latencyMs;
     }
 }

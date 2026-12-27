@@ -59,6 +59,23 @@ Published malformed messages straight to Kafka (`this is not json`, `still not j
 - **After the fix:** parse errors are treated as non-retryable and go straight to `events.raw.DLT`. The following valid events produced an alert in under 1 second, and all three bad messages were preserved in the dead-letter topic.
 
 Temporary failures, such as the database being down, are still retried with backoff.
+
+## Performance
+
+Measured on one laptop (Intel Core i5-13450H, 16 GB RAM) with the app, Kafka, PostgreSQL and the load generator all running on it. Latency is measured from the API receiving the event that crosses the alert threshold until the webhook call completes, against a local webhook receiver. Each run sent 5 outage events per location. Tables were cleared and consumer lag was 0 before every run, and the app was warmed up first.
+
+| Rate | Runs | Alerts delivered | p50 | p95 | p99 |
+|---|---|---|---|---|---|
+| 50 events/s (3,000/min) | 3 | 200/200 every run | 0.38–0.41 s | 0.63–0.64 s | 0.65–0.66 s |
+
+**Near capacity (75–100 events/s):** all alerts were still delivered in every run, but latency was unstable. p95 ranged from 1.0 s to 15.4 s across runs of the same test, because the consumer's throughput varies on a shared laptop and a small slowdown builds a backlog.
+
+**Overload (200 events/s):** the consumer fell about 27 s behind, but Kafka held the backlog and all 800 alerts were delivered with nothing left unsent.
+
+**Cold start:** the first ~500 events after startup were processed at about 14 ms each, against about 6 ms once warm.
+
+**What these numbers don't show:** the webhook receiver answers instantly, and a real one would be slower. A separate test on a dedicated machine would be needed for production capacity claims.
+
 ### Crash between database commit and Kafka publish
 
 1. Started the app with the outbox publisher disabled (`--outbox.enabled=false`) to simulate a crash after commit.

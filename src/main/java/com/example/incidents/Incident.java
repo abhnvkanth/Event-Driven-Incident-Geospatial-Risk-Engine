@@ -1,7 +1,10 @@
 package com.example.incidents;
 
-import jakarta.persistence.*;
 import java.time.Instant;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
 
 @Entity
 public class Incident {
@@ -14,15 +17,17 @@ public class Incident {
     private String status;
     private Instant createdAt;
     private Instant resolvedAt;
+    private Long triggerIngestedAt;
 
     protected Incident() {}
 
-    public Incident(String type, double lat, double lon) {
+    public Incident(String type, double lat, double lon, Long triggerIngestedAt) {
         this.type = type;
         this.lat = lat;
         this.lon = lon;
         this.status = "OPEN";
         this.createdAt = Instant.now();
+        this.triggerIngestedAt = triggerIngestedAt;
     }
 
     public void resolve() {
@@ -37,4 +42,5 @@ public class Incident {
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getResolvedAt() { return resolvedAt; }
+    public Long getTriggerIngestedAt() { return triggerIngestedAt; }
 }

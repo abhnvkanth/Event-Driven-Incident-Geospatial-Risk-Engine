@@ -44,6 +44,7 @@ public class EventController {
         if (!obj.hasNonNull("eventId")) {
             obj.put("eventId", UUID.randomUUID().toString());
         }
+        obj.put("ingestedAt", System.currentTimeMillis());
         kafka.send("events.raw", mapper.writeValueAsString(obj)).join();
         return ResponseEntity.ok("queued");
     }

@@ -21,7 +21,7 @@ public class EventConsumer {
     private final LiveUpdates live;
     private final JsonMapper mapper;
 
-    record Incoming(String eventId, String type, double lat, double lon) {}
+    record Incoming(String eventId, String type, double lat, double lon, Long ingestedAt) {}
 
     public EventConsumer(EventRepository repository, IncidentRepository incidents,
                          OutboxRepository outbox, LiveUpdates live, JsonMapper mapper) {
@@ -49,7 +49,8 @@ public class EventConsumer {
 
         if ("OUTAGE".equals(in.type()) && count >= 5
                 && !incidents.openNearby(in.type(), in.lat(), in.lon())) {
-            Incident incident = incidents.save(new Incident(in.type(), in.lat(), in.lon()));
+            Incident incident = incidents.save(
+                    new Incident(in.type(), in.lat(), in.lon(), in.ingestedAt()));
             outbox.save(new OutboxMessage("alerts", String.valueOf(incident.getId()),
                     mapper.writeValueAsString(incident)));
 
